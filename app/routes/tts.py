@@ -7,15 +7,12 @@ router = APIRouter(prefix="/tts", tags=["Озвучка"])
 
 @router.post("", response_model=TTSResponse)
 async def text_to_speech(request: TTSRequest):
-    """Озвучка текста"""
     try:
-        # Генерация аудио
         audio_content = openai_service.text_to_speech(
             text=request.text,
             voice=request.voice
         )
         
-        # Сохранение аудио
         audio_id, _ = FileService.save_file(audio_content, ".mp3", "audio")
         
         return TTSResponse(

@@ -6,7 +6,6 @@ router = APIRouter(prefix="/flashcard", tags=["Карточки"])
 
 @router.post("/generate", response_model=FlashcardResponse)
 async def generate_flashcard(request: FlashcardRequest):
-    """Создать обучающую карточку"""
     try:
         result = openai_service.generate_flashcard(
             word=request.word,

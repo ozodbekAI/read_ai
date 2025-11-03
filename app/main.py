@@ -12,17 +12,15 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 
-# Upload papkalarini yaratish
 for folder in ["books", "audio", "images"]:
     Path(f"uploads/{folder}").mkdir(parents=True, exist_ok=True)
 
-# App yaratish
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION
 )
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,10 +29,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static files
+
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
-# Routes
+
 app.include_router(translate.router, prefix="/api")
 app.include_router(tts.router, prefix="/api")
 app.include_router(flashcard.router, prefix="/api")

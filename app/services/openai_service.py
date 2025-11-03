@@ -112,13 +112,15 @@ class OpenAIService:
     def answer_question(self, book_content: str, question: str) -> dict:
         """Ответы на вопросы по книге"""
         
-        # Ограничение длины текста
-        max_content_length = 3000
+        # Matn uzunligini cheklash
+        max_content_length = 8000  # Ko'proq matn qabul qilish
         if len(book_content) > max_content_length:
-            book_content = book_content[:max_content_length] + "..."
+            # Aqlli qirqish - boshidan va oxiridan
+            half = max_content_length // 2
+            book_content = book_content[:half] + "\n\n[...]\n\n" + book_content[-half:]
         
         prompt = f"""
-На основе текста книги ответь на вопрос:
+На основе текста книги ответь на вопрос детально и полно:
 
 Текст книги:
 {book_content}
@@ -127,9 +129,9 @@ class OpenAIService:
 
 Формат JSON:
 {{
-    "answer": "подробный ответ на вопрос",
+    "answer": "подробный и полный ответ на вопрос",
     "confidence": 0.95,
-    "context": "отрывок текста, на основе которого дан ответ (максимум 200 символов)"
+    "context": "отрывок текста, на основе которого дан ответ (максимум 300 символов)"
 }}
 """
         
@@ -168,6 +170,96 @@ class OpenAIService:
             }
         
         return result
+    
+    def generate_book_summary(self, book_content: str) -> dict:
+        """Kitob xulosasini yaratish"""
+        
+        # Matnni qisqartirish
+        max_length = 10000
+        if len(book_content) > max_length:
+            book_content = book_content[:max_length] + "..."
+        
+        prompt = f"""
+Создай краткое резюме книги на основе текста:
+
+{book_content}
+
+Формат JSON:
+{{
+    "summary": "краткое содержание книги (3-5 абзацев)",
+    "key_points": ["ключевая мысль 1", "ключевая мысль 2", "ключевая мысль 3"],
+    "themes": ["тема 1", "тема 2"],
+    "characters": ["персонаж 1", "персонаж 2"] (если есть)
+}}
+"""
+        
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-4-turbo-preview",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "Вы литературный критик. Создавайте структурированные резюме книг."
+                    },
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.6,
+                response_format={"type": "json_object"}
+            )
+            
+            return self._parse_json_response(response.choices[0].message.content)
+            
+        except Exception as e:
+            print(f"Ошибка генерации резюме: {e}")
+            return {
+                "summary": "Не удалось создать резюме книги",
+                "key_points": [],
+                "themes": [],
+                "characters": []
+            }
+    
+    def analyze_reading_progress(self, questions_history: list) -> dict:
+        """O'qish progressini tahlil qilish"""
+        
+        prompt = f"""
+Проанализируй историю вопросов читателя и дай рекомендации:
+
+История вопросов:
+{json.dumps(questions_history, ensure_ascii=False, indent=2)}
+
+Формат JSON:
+{{
+    "comprehension_level": "начальный/средний/продвинутый",
+    "strong_areas": ["область 1", "область 2"],
+    "improvement_areas": ["область для улучшения 1", "область для улучшения 2"],
+    "recommendations": ["рекомендация 1", "рекомендация 2"]
+}}
+"""
+        
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-4-turbo-preview",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "Вы педагог и аналитик образования."
+                    },
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.6,
+                response_format={"type": "json_object"}
+            )
+            
+            return self._parse_json_response(response.choices[0].message.content)
+            
+        except Exception as e:
+            print(f"Ошибка анализа: {e}")
+            return {
+                "comprehension_level": "средний",
+                "strong_areas": [],
+                "improvement_areas": [],
+                "recommendations": []
+            }
 
 
 # Singleton instance
